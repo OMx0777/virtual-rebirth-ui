@@ -2,15 +2,71 @@ import React, { useRef, useState, Suspense, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, useGLTF, ContactShadows } from '@react-three/drei';
 
+// --- THE NATIVE MATRIX RAIN COMPONENT (ZERO DEPENDENCIES) ---
+const MatrixRain = () => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // The classic Matrix character set
+    const characters = 'ॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐॐ69@#$%^&*アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレゲゼデベペオォコソトノホモヨョロゴゾドボポヴッン';
+    const fontSize = 14;
+    const columns = canvas.width / fontSize;
+
+    const drops = [];
+    for (let x = 0; x < columns; x++) {
+      drops[x] = 1;
+    }
+
+    const draw = () => {
+      // Translucent black background to create the "trail" effect
+      ctx.fillStyle = 'rgba(2, 2, 2, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Hacker Green text
+      ctx.fillStyle = '#00ff04';
+      ctx.font = `${fontSize}px monospace`;
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = characters.charAt(Math.floor(Math.random() * characters.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    };
+
+    const interval = setInterval(draw, 33); // 30fps for that classic terminal feel
+
+    const handleResize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 z-0 opacity-80 pointer-events-none" />;
+};
+
 // --- THE 3D AVATAR COMPONENT ---
 function CyberTwin({ audioData }) {
   const { scene } = useGLTF('/om_avatar.glb'); 
 
   useFrame((state, delta) => {
-    // The slow, cinematic rotation
     scene.rotation.y += delta * 0.3; 
 
-    // Audio-reactive lip syncing
     scene.traverse((child) => {
       if (child.isMesh && child.morphTargetDictionary) {
         const mouthIndex = child.morphTargetDictionary['jawOpen'] || 
@@ -27,7 +83,6 @@ function CyberTwin({ audioData }) {
   });
 
   return (
-    // Your exact custom placement and scale
     <primitive object={scene} position={[0.7, -0.2, -0.7]} scale={1.4} />
   );
 }
@@ -61,7 +116,6 @@ export default function App() {
     setIsThinking(true);
 
     try {
-      // The localhost fix so it routes correctly offline on Linux
       const response = await fetch("http://localhost:8000/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,11 +178,12 @@ export default function App() {
   return (
     <div className="w-full h-screen bg-[#020202] relative overflow-hidden font-mono text-gray-200 selection:bg-white/20">
       
-      {/* 3D Canvas Background */}
-      <div className="absolute inset-0 z-0">
+      {/* 1. MATRIX RAIN BACKGROUND (Bottom Layer) */}
+      <MatrixRain />
+      
+      {/* 2. 3D AVATAR CANVAS (Middle Layer) */}
+      <div className="absolute inset-0 z-10 pointer-events-none">
         <Canvas camera={{ position: [0, 0, 4], fov: 45 }}>
-          
-          {/* OFFLINE STUDIO LIGHTING RIG */}
           <ambientLight intensity={1.5} color="#ffffff" />
           <directionalLight position={[0, 2, 5]} intensity={3} color="#ffffff" />
           <spotLight position={[5, 5, -5]} angle={0.5} penumbra={1} intensity={4} color="#e2e8f0" />
@@ -143,28 +198,24 @@ export default function App() {
           
           <OrbitControls enableZoom={true} enablePan={false} />
           
-          {/* Floor Shadow matching your exact X and Z coordinates */}
-          <ContactShadows position={[0.7, -1.5, -0.7]} opacity={0.5} scale={10} blur={2.5} far={4} color="#ffffff" />
+          {/*<ContactShadows position={[-0.6, -2.9, -0.7]} opacity={0.5} scale={10} blur={2.5} far={4} color="#ffffff" />*/}
         </Canvas>
       </div>
 
-      {/* Cinematic Vignette */}
-      <div className="absolute inset-0 z-10 pointer-events-none shadow-[inset_0_0_200px_rgba(0,0,0,0.95)]" />
+      {/* 3. CINEMATIC VIGNETTE */}
+      <div className="absolute inset-0 z-20 pointer-events-none shadow-[inset_0_0_200px_rgba(0,0,0,0.95)]" />
 
-      {/* Main UI Layout - Naked Glassmorphism */}
-      <div className="absolute inset-0 z-20 pointer-events-none flex p-10">
+      {/* 4. MAIN UI LAYOUT - NAKED GLASSMORPHISM (Top Layer) */}
+      <div className="absolute inset-0 z-30 pointer-events-none flex p-10">
         
-        {/* Left Sidebar: The HUD */}
         <div className="w-full max-w-lg h-full flex flex-col gap-6 pointer-events-auto">
           
-          {/* Top Header Module */}
           <div className="bg-black/20 backdrop-blur-2xl border border-white/10 p-6 rounded-2xl shadow-2xl flex justify-between items-center">
             <div>
               <h1 className="font-light text-2xl tracking-[0.3em] text-white">REBIRTH</h1>
-              <p className="text-[10px] tracking-[0.2em] text-white/40 mt-1 uppercase">v1.0.4 // Local Matrix</p>
+              <p className="text-[10px] tracking-[0.2em] text-white/40 mt-1 uppercase">v1.0.5 // Local Matrix</p>
             </div>
             
-            {/* Minimalist Status Indicator */}
             <div className="flex items-center gap-3 bg-white/5 px-4 py-2 rounded-full border border-white/5">
               <div className={`w-2 h-2 rounded-full ${
                 isThinking ? 'bg-white animate-pulse' : 
@@ -176,20 +227,16 @@ export default function App() {
             </div>
           </div>
 
-          {/* Chat Module */}
           <div className="flex-1 flex flex-col bg-black/20 backdrop-blur-2xl border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
             
-            {/* Scrollable Chat Log */}
             <div className="flex-1 overflow-y-auto p-8 flex flex-col gap-8 scrollbar-hide">
               {chatLog.map((msg, idx) => (
                 <div key={idx} className={`flex flex-col ${msg.sender === 'Om' ? 'items-end' : 'items-start'}`}>
                   
-                  {/* Sender Name */}
                   <span className="text-[9px] tracking-[0.3em] uppercase opacity-30 mb-2">
                     {msg.sender === 'System' ? 'SYS_PROC' : (msg.sender === 'Om' ? 'USER_INPUT' : 'TWIN_OUTPUT')}
                   </span>
                   
-                  {/* Naked UI Message Styling */}
                   <div className={`text-sm leading-relaxed ${
                     msg.sender === 'System' 
                       ? 'text-white/30 tracking-widest' 
@@ -205,7 +252,6 @@ export default function App() {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Input Form - Minimal Command Line */}
             <form onSubmit={sendMessage} className="p-5 border-t border-white/10 bg-black/40">
               <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus-within:border-white/30 focus-within:bg-white/10 transition-all duration-300">
                 <span className="text-white/30 text-xs">❯</span>
